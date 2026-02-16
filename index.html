@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bitcoin Price Animation</title>
+    <title>Bitcoin Price History</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Roboto+Condensed:wght@700&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -12,240 +14,294 @@
         }
 
         body {
-            background: #0d1117;
-            color: #e6edf3;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #ffffff;
+            color: #0f0f0f;
+            font-family: 'Roboto', sans-serif;
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
+            width: 1920px;
+            height: 1080px;
             overflow: hidden;
         }
 
         .container {
-            width: 95%;
-            max-width: 1100px;
+            width: 1800px;
+            height: 1000px;
+            position: relative;
         }
 
-        .header {
+        /* Top bar */
+        .top-bar {
             display: flex;
             align-items: center;
-            gap: 16px;
-            margin-bottom: 24px;
+            justify-content: space-between;
+            padding: 0 10px;
+            margin-bottom: 12px;
         }
 
-        .btc-icon {
-            width: 48px;
-            height: 48px;
-            background: linear-gradient(135deg, #f7931a, #ffad42);
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .btc-logo {
+            width: 64px;
+            height: 64px;
+            background: #f7931a;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: 900;
-            font-size: 24px;
+            font-size: 34px;
             color: #fff;
-            box-shadow: 0 0 20px rgba(247, 147, 26, 0.4);
+            box-shadow: 0 4px 20px rgba(247, 147, 26, 0.35);
         }
 
-        .header-text h1 {
-            font-size: 24px;
+        .brand-text h1 {
+            font-family: 'Roboto Condensed', sans-serif;
+            font-size: 36px;
             font-weight: 700;
+            color: #0f0f0f;
+            letter-spacing: -0.5px;
         }
 
-        .header-text .subtitle {
-            font-size: 13px;
-            color: #8b949e;
+        .brand-text .sub {
+            font-size: 16px;
+            color: #606060;
+            font-weight: 400;
         }
 
-        .price-display {
+        /* Price section */
+        .price-section {
             display: flex;
             align-items: baseline;
-            gap: 12px;
-            margin-bottom: 20px;
+            gap: 20px;
         }
 
         .current-price {
-            font-size: 42px;
+            font-family: 'Roboto Condensed', sans-serif;
+            font-size: 64px;
             font-weight: 700;
+            color: #0f0f0f;
             font-variant-numeric: tabular-nums;
+            letter-spacing: -1px;
             transition: color 0.3s;
         }
 
-        .price-change {
-            font-size: 16px;
-            font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 6px;
+        .price-badge {
+            font-size: 22px;
+            font-weight: 700;
+            padding: 6px 16px;
+            border-radius: 8px;
             font-variant-numeric: tabular-nums;
         }
 
-        .price-change.up {
-            color: #3fb950;
-            background: rgba(63, 185, 80, 0.15);
+        .price-badge.up {
+            color: #1e8e3e;
+            background: #e6f4ea;
         }
 
-        .price-change.down {
-            color: #f85149;
-            background: rgba(248, 81, 73, 0.15);
+        .price-badge.down {
+            color: #d93025;
+            background: #fce8e6;
         }
 
-        .chart-wrapper {
+        .date-label {
+            font-size: 20px;
+            color: #909090;
+            font-weight: 500;
+            margin-left: auto;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Chart */
+        .chart-area {
             position: relative;
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 12px;
-            padding: 20px;
-            overflow: hidden;
+            background: #fafafa;
+            border-radius: 16px;
+            border: 2px solid #e8e8e8;
+            padding: 10px 10px 10px 10px;
+            margin-top: 12px;
+            height: 620px;
         }
 
         canvas {
             display: block;
-            width: 100%;
         }
 
-        .tooltip {
+        /* Year overlay */
+        .year-overlay {
             position: absolute;
-            display: none;
-            background: #1c2128;
-            border: 1px solid #444c56;
-            border-radius: 8px;
-            padding: 10px 14px;
-            font-size: 13px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Roboto Condensed', sans-serif;
+            font-size: 180px;
+            font-weight: 900;
+            color: rgba(0, 0, 0, 0.04);
             pointer-events: none;
-            z-index: 10;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+            transition: opacity 0.5s;
+            z-index: 5;
         }
 
-        .tooltip .tt-date {
-            color: #8b949e;
+        /* Event annotations */
+        .event-tag {
+            position: absolute;
+            background: #fff;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 6px 14px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #333;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity 0.5s, transform 0.5s;
+            z-index: 10;
+        }
+
+        .event-tag.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .event-tag::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 8px;
+            background: #ccc;
+        }
+
+        /* Stats row */
+        .stats-row {
+            display: flex;
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .stat-box {
+            flex: 1;
+            background: #fafafa;
+            border: 2px solid #e8e8e8;
+            border-radius: 14px;
+            padding: 16px 22px;
+            text-align: center;
+        }
+
+        .stat-box .stat-label {
+            font-size: 14px;
+            color: #909090;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
             margin-bottom: 4px;
         }
 
-        .tooltip .tt-price {
+        .stat-box .stat-value {
+            font-family: 'Roboto Condensed', sans-serif;
+            font-size: 30px;
             font-weight: 700;
-            font-size: 15px;
-            color: #f7931a;
+            font-variant-numeric: tabular-nums;
+            color: #0f0f0f;
         }
 
+        /* Controls - for preview only */
         .controls {
+            position: absolute;
+            top: 16px;
+            right: 20px;
             display: flex;
             gap: 8px;
-            margin-top: 16px;
+            z-index: 20;
         }
 
         .controls button {
-            background: #21262d;
-            color: #e6edf3;
-            border: 1px solid #30363d;
-            padding: 8px 18px;
-            border-radius: 8px;
+            background: #fff;
+            color: #0f0f0f;
+            border: 2px solid #e0e0e0;
+            padding: 8px 20px;
+            border-radius: 24px;
             cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
-            transition: all 0.2s;
+            font-size: 15px;
+            font-weight: 700;
+            font-family: 'Roboto', sans-serif;
+            transition: all 0.15s;
         }
 
         .controls button:hover {
-            background: #30363d;
-            border-color: #484f58;
+            background: #f0f0f0;
+            border-color: #ccc;
         }
 
         .controls button.active {
-            background: #f7931a;
+            background: #0f0f0f;
             color: #fff;
-            border-color: #f7931a;
-        }
-
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 12px;
-            margin-top: 16px;
-        }
-
-        .stat-card {
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 10px;
-            padding: 14px;
-        }
-
-        .stat-card .label {
-            font-size: 12px;
-            color: #8b949e;
-            margin-bottom: 4px;
-        }
-
-        .stat-card .value {
-            font-size: 18px;
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
-        }
-
-        @media (max-width: 600px) {
-            .stats {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .current-price {
-                font-size: 28px;
-            }
+            border-color: #0f0f0f;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="header">
-            <div class="btc-icon">₿</div>
-            <div class="header-text">
-                <h1>Bitcoin (BTC/USD)</h1>
-                <div class="subtitle">Анимация исторических данных</div>
+        <div class="top-bar">
+            <div class="brand">
+                <div class="btc-logo">₿</div>
+                <div class="brand-text">
+                    <h1>BITCOIN / USD</h1>
+                    <div class="sub">История цены BTC</div>
+                </div>
             </div>
+            <div class="price-section">
+                <div class="current-price" id="currentPrice">$0</div>
+                <div class="price-badge up" id="priceBadge">+0%</div>
+            </div>
+            <div class="date-label" id="dateLabel">—</div>
         </div>
 
-        <div class="price-display">
-            <div class="current-price" id="currentPrice">$0</div>
-            <div class="price-change up" id="priceChange">+0%</div>
-        </div>
-
-        <div class="chart-wrapper">
+        <div class="chart-area" id="chartArea">
             <canvas id="chart"></canvas>
-            <div class="tooltip" id="tooltip">
-                <div class="tt-date" id="ttDate"></div>
-                <div class="tt-price" id="ttPrice"></div>
+            <div class="year-overlay" id="yearOverlay"></div>
+
+            <div class="controls">
+                <button class="active" data-range="all">Всё время</button>
+                <button data-range="5y">5 лет</button>
+                <button data-range="2y">2 года</button>
+                <button data-range="1y">1 год</button>
+                <button id="replayBtn">&#9654; Повтор</button>
             </div>
         </div>
 
-        <div class="controls">
-            <button class="active" data-range="1y">1 Год</button>
-            <button data-range="2y">2 Года</button>
-            <button data-range="5y">5 Лет</button>
-            <button data-range="all">Всё время</button>
-            <button id="replayBtn">▶ Повтор</button>
-        </div>
-
-        <div class="stats">
-            <div class="stat-card">
-                <div class="label">Максимум</div>
-                <div class="value" id="statHigh">—</div>
+        <div class="stats-row">
+            <div class="stat-box">
+                <div class="stat-label">Максимум</div>
+                <div class="stat-value" id="statHigh">—</div>
             </div>
-            <div class="stat-card">
-                <div class="label">Минимум</div>
-                <div class="value" id="statLow">—</div>
+            <div class="stat-box">
+                <div class="stat-label">Минимум</div>
+                <div class="stat-value" id="statLow">—</div>
             </div>
-            <div class="stat-card">
-                <div class="label">Средняя</div>
-                <div class="value" id="statAvg">—</div>
+            <div class="stat-box">
+                <div class="stat-label">Средняя цена</div>
+                <div class="stat-value" id="statAvg">—</div>
             </div>
-            <div class="stat-card">
-                <div class="label">Изменение</div>
-                <div class="value" id="statChange">—</div>
+            <div class="stat-box">
+                <div class="stat-label">Изменение</div>
+                <div class="stat-value" id="statChange">—</div>
             </div>
         </div>
     </div>
 
     <script>
-        // --- Simulated BTC price data generator ---
+        // ===== BTC DATA =====
         function generateBTCData() {
             const data = [];
             let price = 320;
@@ -253,7 +309,6 @@
             const endDate = new Date('2025-12-31');
             const dayMs = 86400000;
 
-            // Key price milestones for realism
             const milestones = [
                 { date: '2015-01-01', price: 320 },
                 { date: '2015-07-01', price: 280 },
@@ -305,18 +360,16 @@
             }));
 
             for (let t = startDate.getTime(); t <= endDate.getTime(); t += dayMs) {
-                // Interpolate between milestones
                 let target = price;
                 for (let i = 0; i < milestoneDates.length - 1; i++) {
                     if (t >= milestoneDates[i].time && t <= milestoneDates[i + 1].time) {
                         const ratio = (t - milestoneDates[i].time) / (milestoneDates[i + 1].time - milestoneDates[i].time);
-                        const smoothRatio = ratio * ratio * (3 - 2 * ratio); // smoothstep
+                        const smoothRatio = ratio * ratio * (3 - 2 * ratio);
                         target = milestoneDates[i].price + (milestoneDates[i + 1].price - milestoneDates[i].price) * smoothRatio;
                         break;
                     }
                 }
 
-                // Add realistic noise
                 const volatility = target * 0.015;
                 const noise = (Math.random() - 0.5) * 2 * volatility;
                 price = price * 0.92 + target * 0.08 + noise;
@@ -332,36 +385,42 @@
 
         const allData = generateBTCData();
 
-        // --- Chart rendering ---
+        // Key events for annotations
+        const events = [
+            { date: '2017-12-17', label: 'ATH $19,700', color: '#1e8e3e' },
+            { date: '2018-12-15', label: 'Крах до $3,200', color: '#d93025' },
+            { date: '2020-03-13', label: 'COVID обвал', color: '#d93025' },
+            { date: '2021-04-14', label: 'Coinbase IPO', color: '#1a73e8' },
+            { date: '2021-11-10', label: 'ATH $69,000', color: '#1e8e3e' },
+            { date: '2022-11-21', label: 'FTX крах', color: '#d93025' },
+            { date: '2024-01-11', label: 'BTC ETF!', color: '#1a73e8' },
+            { date: '2024-12-17', label: 'ATH $106,500', color: '#f7931a' },
+        ];
+
+        // ===== CHART =====
         const canvas = document.getElementById('chart');
         const ctx = canvas.getContext('2d');
-        const tooltip = document.getElementById('tooltip');
-        const dpr = window.devicePixelRatio || 1;
+        const chartArea = document.getElementById('chartArea');
+        const dpr = 2; // Force 2x for crisp video
 
         let chartWidth, chartHeight;
-        const PADDING = { top: 20, right: 60, bottom: 40, left: 80 };
+        const PADDING = { top: 50, right: 70, bottom: 50, left: 100 };
 
         function resizeCanvas() {
-            const rect = canvas.parentElement.getBoundingClientRect();
-            chartWidth = rect.width - 40;
-            chartHeight = Math.min(440, window.innerHeight * 0.45);
+            const rect = chartArea.getBoundingClientRect();
+            chartWidth = rect.width - 20;
+            chartHeight = rect.height - 20;
             canvas.width = chartWidth * dpr;
             canvas.height = chartHeight * dpr;
             canvas.style.width = chartWidth + 'px';
             canvas.style.height = chartHeight + 'px';
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
-
         resizeCanvas();
-        window.addEventListener('resize', () => {
-            resizeCanvas();
-            if (!animating) drawChart(currentData, currentData.length);
-        });
 
         let currentData = [];
-        let currentRange = '1y';
+        let currentRange = 'all';
         let animating = false;
-        let animFrame = 0;
 
         function getDataForRange(range) {
             const end = allData[allData.length - 1].date;
@@ -380,17 +439,19 @@
             return '$' + p.toFixed(2);
         }
 
-        function formatDate(d) {
-            const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
-            return months[d.getMonth()] + ' ' + d.getFullYear();
+        const monthsShort = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+        const monthsFull = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+            'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+
+        function formatDateShort(d) {
+            return monthsShort[d.getMonth()] + ' ' + d.getFullYear();
         }
 
         function formatDateFull(d) {
-            const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-                'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-            return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+            return d.getDate() + ' ' + monthsFull[d.getMonth()] + ' ' + d.getFullYear();
         }
 
+        // ===== DRAW =====
         function drawChart(data, count) {
             if (!data.length) return;
             const visibleData = data.slice(0, count);
@@ -398,133 +459,203 @@
             const h = chartHeight - PADDING.top - PADDING.bottom;
 
             const prices = visibleData.map(d => d.price);
-            const minP = Math.min(...prices) * 0.95;
-            const maxP = Math.max(...prices) * 1.05;
+            const minP = Math.min(...prices) * 0.93;
+            const maxP = Math.max(...prices) * 1.07;
 
             ctx.clearRect(0, 0, chartWidth, chartHeight);
 
-            // Grid lines
-            const gridLines = 5;
-            ctx.strokeStyle = '#21262d';
-            ctx.lineWidth = 1;
-            ctx.font = '11px system-ui, sans-serif';
-            ctx.fillStyle = '#484f58';
-            ctx.textAlign = 'right';
-
+            // Grid
+            const gridLines = 6;
             for (let i = 0; i <= gridLines; i++) {
                 const y = PADDING.top + (h / gridLines) * i;
                 const price = maxP - ((maxP - minP) / gridLines) * i;
+
+                ctx.strokeStyle = '#eeeeee';
+                ctx.lineWidth = 1;
                 ctx.beginPath();
-                ctx.setLineDash([4, 4]);
                 ctx.moveTo(PADDING.left, y);
                 ctx.lineTo(PADDING.left + w, y);
                 ctx.stroke();
-                ctx.setLineDash([]);
-                ctx.fillText(formatPrice(price), PADDING.left - 10, y + 4);
+
+                ctx.font = '600 14px Roboto';
+                ctx.fillStyle = '#909090';
+                ctx.textAlign = 'right';
+                ctx.fillText(formatPrice(price), PADDING.left - 14, y + 5);
             }
 
-            // Date labels
+            // Date labels on X axis
             ctx.textAlign = 'center';
-            const labelCount = Math.min(6, visibleData.length);
-            const step = Math.floor(visibleData.length / labelCount);
-            for (let i = 0; i < labelCount; i++) {
-                const idx = i * step;
+            ctx.font = '600 14px Roboto';
+            const labelCount = Math.min(8, visibleData.length);
+            const labelStep = Math.floor(visibleData.length / labelCount);
+            for (let i = 1; i < labelCount; i++) {
+                const idx = i * labelStep;
                 if (idx >= visibleData.length) break;
                 const x = PADDING.left + (idx / (data.length - 1)) * w;
-                ctx.fillText(formatDate(visibleData[idx].date), x, chartHeight - 8);
+                ctx.fillStyle = '#909090';
+                ctx.fillText(formatDateShort(visibleData[idx].date), x, chartHeight - 14);
             }
 
-            // Gradient fill
             const toX = i => PADDING.left + (i / (data.length - 1)) * w;
             const toY = i => PADDING.top + h - ((visibleData[i].price - minP) / (maxP - minP)) * h;
 
-            const gradient = ctx.createLinearGradient(0, PADDING.top, 0, PADDING.top + h);
+            // Gradient fill
             const isUp = visibleData[visibleData.length - 1].price >= visibleData[0].price;
+            const gradient = ctx.createLinearGradient(0, PADDING.top, 0, PADDING.top + h);
             if (isUp) {
-                gradient.addColorStop(0, 'rgba(63, 185, 80, 0.25)');
-                gradient.addColorStop(1, 'rgba(63, 185, 80, 0)');
+                gradient.addColorStop(0, 'rgba(30, 142, 62, 0.18)');
+                gradient.addColorStop(0.6, 'rgba(30, 142, 62, 0.06)');
+                gradient.addColorStop(1, 'rgba(30, 142, 62, 0)');
             } else {
-                gradient.addColorStop(0, 'rgba(248, 81, 73, 0.25)');
-                gradient.addColorStop(1, 'rgba(248, 81, 73, 0)');
+                gradient.addColorStop(0, 'rgba(217, 48, 37, 0.18)');
+                gradient.addColorStop(0.6, 'rgba(217, 48, 37, 0.06)');
+                gradient.addColorStop(1, 'rgba(217, 48, 37, 0)');
             }
 
             ctx.beginPath();
             ctx.moveTo(toX(0), toY(0));
-            for (let i = 1; i < visibleData.length; i++) {
-                ctx.lineTo(toX(i), toY(i));
-            }
+            for (let i = 1; i < visibleData.length; i++) ctx.lineTo(toX(i), toY(i));
             ctx.lineTo(toX(visibleData.length - 1), PADDING.top + h);
             ctx.lineTo(toX(0), PADDING.top + h);
             ctx.closePath();
             ctx.fillStyle = gradient;
             ctx.fill();
 
-            // Line
+            // Main line
             ctx.beginPath();
             ctx.moveTo(toX(0), toY(0));
-            for (let i = 1; i < visibleData.length; i++) {
-                ctx.lineTo(toX(i), toY(i));
-            }
-            ctx.strokeStyle = isUp ? '#3fb950' : '#f85149';
-            ctx.lineWidth = 2;
+            for (let i = 1; i < visibleData.length; i++) ctx.lineTo(toX(i), toY(i));
+            ctx.strokeStyle = isUp ? '#1e8e3e' : '#d93025';
+            ctx.lineWidth = 3;
             ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
             ctx.stroke();
 
-            // Glow dot at the end
-            if (visibleData.length > 0) {
-                const lastIdx = visibleData.length - 1;
-                const lx = toX(lastIdx);
-                const ly = toY(lastIdx);
-                const glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, 12);
-                const glowColor = isUp ? '63, 185, 80' : '248, 81, 73';
-                glow.addColorStop(0, `rgba(${glowColor}, 0.6)`);
-                glow.addColorStop(1, `rgba(${glowColor}, 0)`);
-                ctx.fillStyle = glow;
-                ctx.beginPath();
-                ctx.arc(lx, ly, 12, 0, Math.PI * 2);
-                ctx.fill();
+            // Pulsing dot at end
+            const lastIdx = visibleData.length - 1;
+            const lx = toX(lastIdx);
+            const ly = toY(lastIdx);
 
-                ctx.fillStyle = isUp ? '#3fb950' : '#f85149';
-                ctx.beginPath();
-                ctx.arc(lx, ly, 4, 0, Math.PI * 2);
-                ctx.fill();
-            }
+            const pulseR = 8 + Math.sin(Date.now() / 300) * 3;
+            const glowColor = isUp ? '30, 142, 62' : '217, 48, 37';
+            const glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, pulseR + 6);
+            glow.addColorStop(0, `rgba(${glowColor}, 0.4)`);
+            glow.addColorStop(1, `rgba(${glowColor}, 0)`);
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(lx, ly, pulseR + 6, 0, Math.PI * 2);
+            ctx.fill();
 
-            // Update price display
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(lx, ly, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = isUp ? '#1e8e3e' : '#d93025';
+            ctx.beginPath();
+            ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // === Update UI ===
             const last = visibleData[visibleData.length - 1];
             const first = visibleData[0];
             const change = ((last.price - first.price) / first.price) * 100;
 
             document.getElementById('currentPrice').textContent = formatPrice(last.price);
-            document.getElementById('currentPrice').style.color = isUp ? '#3fb950' : '#f85149';
+            document.getElementById('currentPrice').style.color = isUp ? '#1e8e3e' : '#d93025';
 
-            const changeEl = document.getElementById('priceChange');
-            changeEl.textContent = (change >= 0 ? '+' : '') + change.toFixed(2) + '%';
-            changeEl.className = 'price-change ' + (change >= 0 ? 'up' : 'down');
+            const badge = document.getElementById('priceBadge');
+            badge.textContent = (change >= 0 ? '+' : '') + change.toFixed(2) + '%';
+            badge.className = 'price-badge ' + (change >= 0 ? 'up' : 'down');
+
+            document.getElementById('dateLabel').textContent = formatDateFull(last.date);
+
+            // Year watermark
+            document.getElementById('yearOverlay').textContent = last.date.getFullYear();
 
             // Stats
             document.getElementById('statHigh').textContent = formatPrice(Math.max(...prices));
             document.getElementById('statLow').textContent = formatPrice(Math.min(...prices));
             document.getElementById('statAvg').textContent = formatPrice(prices.reduce((a, b) => a + b, 0) / prices.length);
+            const sc = document.getElementById('statChange');
+            sc.textContent = (change >= 0 ? '+' : '') + change.toFixed(1) + '%';
+            sc.style.color = change >= 0 ? '#1e8e3e' : '#d93025';
 
-            const changeEl2 = document.getElementById('statChange');
-            changeEl2.textContent = (change >= 0 ? '+' : '') + change.toFixed(1) + '%';
-            changeEl2.style.color = change >= 0 ? '#3fb950' : '#f85149';
+            // === Event annotations ===
+            const existingTags = document.querySelectorAll('.event-tag');
+            existingTags.forEach(t => t.remove());
 
-            // Store for tooltip
+            const lastDate = visibleData[visibleData.length - 1].date.getTime();
+            const firstDate = visibleData[0].date.getTime();
+
+            events.forEach(ev => {
+                const evTime = new Date(ev.date).getTime();
+                if (evTime < firstDate || evTime > lastDate) return;
+
+                // Find closest data point
+                let closestIdx = 0;
+                let closestDist = Infinity;
+                for (let i = 0; i < visibleData.length; i++) {
+                    const dist = Math.abs(visibleData[i].date.getTime() - evTime);
+                    if (dist < closestDist) {
+                        closestDist = dist;
+                        closestIdx = i;
+                    }
+                }
+
+                const ex = toX(closestIdx);
+                const ey = toY(closestIdx);
+
+                // Draw vertical line on canvas
+                ctx.strokeStyle = ev.color + '40';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                ctx.moveTo(ex, ey);
+                ctx.lineTo(ex, PADDING.top + h);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Draw dot
+                ctx.fillStyle = ev.color;
+                ctx.beginPath();
+                ctx.arc(ex, ey, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(ex, ey, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // HTML tag
+                const tag = document.createElement('div');
+                tag.className = 'event-tag';
+                tag.textContent = ev.label;
+                tag.style.borderColor = ev.color;
+                tag.style.color = ev.color;
+                tag.style.left = (ex + 10 - 0) + 'px';
+                tag.style.top = (ey + 10 - 38) + 'px';
+                chartArea.appendChild(tag);
+                requestAnimationFrame(() => tag.classList.add('visible'));
+            });
+
+            // Store refs
             canvas._visibleData = visibleData;
             canvas._dataLen = data.length;
             canvas._minP = minP;
             canvas._maxP = maxP;
         }
 
-        // --- Animation ---
+        // ===== ANIMATION =====
         function animateChart(data) {
             animating = true;
+
+            // Remove old tags
+            document.querySelectorAll('.event-tag').forEach(t => t.remove());
+
             let frame = 0;
-            const totalFrames = Math.min(data.length, 300);
+            const totalFrames = Math.min(data.length, 400);
             const step = data.length / totalFrames;
 
+            // Easing: start fast, slow at interesting parts, fast through boring parts
             function tick() {
                 frame++;
                 const count = Math.min(Math.round(frame * step), data.length);
@@ -547,7 +678,7 @@
             animateChart(currentData);
         }
 
-        // --- Tooltip ---
+        // ===== TOOLTIP =====
         canvas.addEventListener('mousemove', (e) => {
             if (animating || !canvas._visibleData) return;
             const rect = canvas.getBoundingClientRect();
@@ -564,11 +695,12 @@
                 const x = PADDING.left + (idx / (dataLen - 1)) * w;
                 const y = PADDING.top + h - ((d.price - canvas._minP) / (canvas._maxP - canvas._minP)) * h;
 
-                // Crosshair
                 drawChart(currentData, currentData.length);
-                ctx.strokeStyle = 'rgba(139, 148, 158, 0.3)';
+
+                // Crosshair
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.12)';
                 ctx.lineWidth = 1;
-                ctx.setLineDash([4, 4]);
+                ctx.setLineDash([6, 4]);
                 ctx.beginPath();
                 ctx.moveTo(x, PADDING.top);
                 ctx.lineTo(x, PADDING.top + h);
@@ -579,38 +711,69 @@
                 ctx.stroke();
                 ctx.setLineDash([]);
 
-                // Tooltip dot
+                // Dot
                 ctx.fillStyle = '#f7931a';
                 ctx.beginPath();
-                ctx.arc(x, y, 5, 0, Math.PI * 2);
+                ctx.arc(x, y, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
                 ctx.fill();
 
-                tooltip.style.display = 'block';
-                const ttX = x + 20 > chartWidth - 150 ? x - 160 : x + 20;
-                const ttY = y - 50 < 0 ? y + 20 : y - 50;
-                tooltip.style.left = (ttX + 20) + 'px';
-                tooltip.style.top = (ttY + 20) + 'px';
-                document.getElementById('ttDate').textContent = formatDateFull(d.date);
-                document.getElementById('ttPrice').textContent = formatPrice(d.price);
+                // Price tag at crosshair
+                ctx.font = '700 15px Roboto';
+                ctx.fillStyle = '#0f0f0f';
+                ctx.textAlign = 'left';
+                const priceText = formatPrice(d.price);
+                const textW = ctx.measureText(priceText).width;
+                const tagX = x + 14;
+                const tagY = y - 14;
+
+                ctx.fillStyle = '#fff';
+                ctx.shadowColor = 'rgba(0,0,0,0.1)';
+                ctx.shadowBlur = 8;
+                roundRect(ctx, tagX - 8, tagY - 16, textW + 16, 24, 6);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = '#0f0f0f';
+                ctx.fillText(priceText, tagX, tagY);
+
+                ctx.font = '500 13px Roboto';
+                ctx.fillStyle = '#606060';
+                ctx.fillText(formatDateFull(d.date), tagX, tagY + 18);
             }
         });
 
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
         canvas.addEventListener('mouseleave', () => {
-            tooltip.style.display = 'none';
             if (!animating && currentData.length) drawChart(currentData, currentData.length);
         });
 
-        // --- Controls ---
+        // Controls
         document.querySelectorAll('.controls button[data-range]').forEach(btn => {
             btn.addEventListener('click', () => setRange(btn.dataset.range));
         });
-
         document.getElementById('replayBtn').addEventListener('click', () => {
             if (!animating) animateChart(currentData);
         });
 
-        // --- Start ---
-        setRange('1y');
+        // ===== START =====
+        setRange('all');
     </script>
 </body>
 </html>
