@@ -1,0 +1,723 @@
+<title>Gold Farm Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* Layout: single-column data dashboard, stat tiles → table → chart */
+  :root {
+    --bg: #ffffff;
+    --bg2: #f8f9fa;
+    --bg3: #f0f1f3;
+    --fg: #1a1a2e;
+    --fg2: #5a5a72;
+    --fg3: #9393a8;
+    --border: #e2e4e9;
+    --accent: #6c5ce7;
+    --accent-bg: #f0eeff;
+    --green: #00b894;
+    --green-bg: #e6faf5;
+    --red: #e17055;
+    --red-bg: #fdf0ec;
+    --orange: #f39c12;
+    --orange-bg: #fef9ec;
+    --blue: #0984e3;
+    --blue-bg: #eaf4fd;
+    --gold: #d4a017;
+    --gold-bg: #fdf8e8;
+    --radius: 12px;
+    --font: 'Inter', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16161a;
+      --bg2: #1e1e24;
+      --bg3: #28282f;
+      --fg: #eaeaf0;
+      --fg2: #a0a0b4;
+      --fg3: #68687a;
+      --border: #33333d;
+      --accent: #a29bfe;
+      --accent-bg: #2a2640;
+      --green: #55efc4;
+      --green-bg: #1a2f2a;
+      --red: #fab1a0;
+      --red-bg: #2f201c;
+      --orange: #ffeaa7;
+      --orange-bg: #2f2a1a;
+      --blue: #74b9ff;
+      --blue-bg: #1a2530;
+      --gold: #f9d342;
+      --gold-bg: #2f2a18;
+      --radius: 12px;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16161a;
+    --bg2: #1e1e24;
+    --bg3: #28282f;
+    --fg: #eaeaf0;
+    --fg2: #a0a0b4;
+    --fg3: #68687a;
+    --border: #33333d;
+    --accent: #a29bfe;
+    --accent-bg: #2a2640;
+    --green: #55efc4;
+    --green-bg: #1a2f2a;
+    --red: #fab1a0;
+    --red-bg: #2f201c;
+    --orange: #ffeaa7;
+    --orange-bg: #2f2a1a;
+    --blue: #74b9ff;
+    --blue-bg: #1a2530;
+    --gold: #f9d342;
+    --gold-bg: #2f2a18;
+    --radius: 12px;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    line-height: 1.5;
+  }
+
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding-block: 32px;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+    text-wrap: balance;
+  }
+
+  .subtitle {
+    color: var(--fg2);
+    font-size: 0.95rem;
+    margin-bottom: 28px;
+  }
+
+  /* Stat tiles */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .tile {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+
+  .tile-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--fg3);
+    margin-bottom: 4px;
+  }
+
+  .tile-value {
+    font-family: var(--mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tile-note {
+    font-size: 0.78rem;
+    color: var(--fg3);
+    margin-top: 2px;
+  }
+
+  .gold-color { color: var(--gold); }
+  .green-color { color: var(--green); }
+  .accent-color { color: var(--accent); }
+  .red-color { color: var(--red); }
+
+  /* Assumptions */
+  .assumptions {
+    background: var(--accent-bg);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    font-size: 0.85rem;
+    color: var(--fg2);
+  }
+
+  .assumptions strong {
+    color: var(--fg);
+  }
+
+  .assumptions-title {
+    font-weight: 700;
+    color: var(--fg);
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+  }
+
+  .assumptions ul {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 3px;
+  }
+
+  /* Section headings */
+  h2 {
+    font-size: 1.15rem;
+    font-weight: 800;
+    margin-bottom: 14px;
+    margin-top: 32px;
+    letter-spacing: -0.3px;
+  }
+
+  /* Table */
+  .table-scroll {
+    overflow-x: auto;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    min-width: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  thead th {
+    background: var(--bg3);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.72rem;
+    letter-spacing: 0.8px;
+    color: var(--fg2);
+    padding: 10px 14px;
+    text-align: left;
+    position: sticky;
+    top: 0;
+    border-bottom: 2px solid var(--border);
+  }
+
+  thead th:nth-child(n+4) { text-align: right; }
+
+  tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  tbody td:nth-child(n+4) {
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+
+  tbody tr:hover { background: var(--bg2); }
+
+  /* Row activity badges */
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .badge-level {
+    background: var(--blue-bg);
+    color: var(--blue);
+  }
+
+  .badge-farm {
+    background: var(--gold-bg);
+    color: var(--gold);
+  }
+
+  .badge-mix {
+    background: var(--green-bg);
+    color: var(--green);
+  }
+
+  /* Target row highlight */
+  .target-row {
+    background: var(--green-bg) !important;
+  }
+
+  .target-row td {
+    font-weight: 700;
+  }
+
+  /* Character levels mini display */
+  .char-levels {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .char-pill {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--fg2);
+  }
+
+  .char-pill.maxed {
+    background: var(--gold-bg);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Chart container */
+  .chart-container {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-top: 16px;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* Result box */
+  .result {
+    background: var(--green-bg);
+    border: 2px solid var(--green);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    margin-top: 24px;
+    font-size: 0.95rem;
+  }
+
+  .result strong { color: var(--green); }
+
+  /* ROI section */
+  .roi-section {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    margin-top: 16px;
+    font-size: 0.88rem;
+  }
+
+  .roi-section strong { color: var(--fg); }
+
+  @media (max-width: 600px) {
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    table { font-size: 0.78rem; }
+    thead th, tbody td { padding: 8px 10px; }
+  }
+</style>
+
+<div class="wrap">
+  <h1>Gold Farm Planner</h1>
+  <div class="subtitle">8 аккаунтов &middot; 12 часов/день &middot; Расходы $300 &middot; Цель: 100g/день</div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="assumptions">
+    <div class="assumptions-title">Допущения модели</div>
+    <ul>
+      <li><strong>Макс. уровень:</strong> 60. <strong>Темп прокачки:</strong> ~1 уровень/час</li>
+      <li><strong>Голда при левелинге:</strong> lv1-15: 0.5g/ч, lv16-25: 2g/ч, lv26-35: 4g/ч, lv36-45: 7g/ч, lv46-55: 12g/ч, lv56-60: 15g/ч</li>
+      <li><strong>Фарм на 60:</strong> 25g/час (подземелья, ресурсы)</li>
+      <li><strong>Дейлики на 60:</strong> +15g с каждого 60-го чара (занимает 30 мин/чар)</li>
+      <li><strong>Стратегия:</strong> Качаем ближайшего к 60 &rarr; когда 60, делаем дейлики + качаем следующего &rarr; остаток времени = фарм</li>
+      <li>Скажи какая игра — подправлю рейты под неё</li>
+    </ul>
+  </div>
+
+  <h2>Расклад по дням (14 дней)</h2>
+  <div class="table-scroll">
+    <table id="mainTable">
+      <thead>
+        <tr>
+          <th>День</th>
+          <th>Активность</th>
+          <th>Уровни персонажей</th>
+          <th>Голда/день</th>
+          <th>Голда/час</th>
+          <th>Итого</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <div id="resultBox"></div>
+
+  <h2>Голда по дням</h2>
+  <div class="chart-container">
+    <canvas id="chart"></canvas>
+  </div>
+
+  <div id="roiSection"></div>
+</div>
+
+<script>
+  const CONFIG = {
+    maxLevel: 60,
+    hoursPerDay: 12,
+    farmGoldPerHour: 25,
+    dailyGoldPerMaxChar: 15,
+    dailyHoursPerMaxChar: 0.5,
+    expenses: 300,
+    goldToUsd: 0.5, // примерный курс: 1 USD = 2 gold (или 1 gold = $0.50) — зависит от игры
+    target: 100,
+    days: 14,
+
+    goldRates: [
+      { min: 1, max: 15, gph: 0.5 },
+      { min: 16, max: 25, gph: 2 },
+      { min: 26, max: 35, gph: 4 },
+      { min: 36, max: 45, gph: 7 },
+      { min: 46, max: 55, gph: 12 },
+      { min: 56, max: 60, gph: 15 },
+    ],
+
+    chars: [
+      { name: 'Паладин', level: 35 },
+      { name: 'Рога', level: 24 },
+      { name: 'Акк #3', level: 1 },
+      { name: 'Акк #4', level: 1 },
+      { name: 'Акк #5', level: 1 },
+      { name: 'Акк #6', level: 1 },
+      { name: 'Акк #7', level: 1 },
+      { name: 'Акк #8', level: 1 },
+    ],
+  };
+
+  function getGoldRate(level) {
+    for (const r of CONFIG.goldRates) {
+      if (level >= r.min && level <= r.max) return r.gph;
+    }
+    return 0.5;
+  }
+
+  function simulate() {
+    const chars = CONFIG.chars.map(c => ({ ...c }));
+    const results = [];
+    let totalGold = 0;
+    let targetDay = null;
+
+    for (let day = 1; day <= CONFIG.days; day++) {
+      let hoursLeft = CONFIG.hoursPerDay;
+      let goldToday = 0;
+      const activities = [];
+
+      // Sort chars: maxed first (for dailies), then highest level (for leveling priority)
+      const maxedChars = chars.filter(c => c.level >= CONFIG.maxLevel);
+      const levelingChars = chars.filter(c => c.level < CONFIG.maxLevel)
+        .sort((a, b) => b.level - a.level);
+
+      // 1. Dailies for max-level chars
+      let dailyHours = 0;
+      let dailyGold = 0;
+      for (const c of maxedChars) {
+        if (hoursLeft >= CONFIG.dailyHoursPerMaxChar) {
+          hoursLeft -= CONFIG.dailyHoursPerMaxChar;
+          dailyHours += CONFIG.dailyHoursPerMaxChar;
+          dailyGold += CONFIG.dailyGoldPerMaxChar;
+        }
+      }
+      if (dailyGold > 0) {
+        goldToday += dailyGold;
+        activities.push(`Дейлики ×${maxedChars.length} (${dailyGold}g)`);
+      }
+
+      // 2. Level the highest non-max char
+      let levelingHours = 0;
+      let levelingGold = 0;
+      let currentChar = levelingChars[0];
+      let charIdx = 0;
+
+      while (hoursLeft > 0 && currentChar) {
+        if (currentChar.level >= CONFIG.maxLevel) {
+          charIdx++;
+          currentChar = levelingChars[charIdx];
+          continue;
+        }
+
+        const goldRate = getGoldRate(currentChar.level);
+        levelingGold += goldRate;
+        currentChar.level++;
+        hoursLeft--;
+        levelingHours++;
+
+        if (currentChar.level >= CONFIG.maxLevel) {
+          activities.push(`${currentChar.name} → 60!`);
+          charIdx++;
+          currentChar = levelingChars[charIdx];
+        }
+      }
+
+      if (levelingHours > 0 && levelingGold > 0) {
+        goldToday += levelingGold;
+        if (!activities.some(a => a.includes('→ 60'))) {
+          const lc = levelingChars[0];
+          if (lc) activities.unshift(`Лвл ${lc.name}`);
+        }
+      }
+
+      // 3. Remaining hours: farm on a max char
+      let farmHours = 0;
+      let farmGold = 0;
+      if (hoursLeft > 0 && maxedChars.length > 0) {
+        farmHours = hoursLeft;
+        farmGold = hoursLeft * CONFIG.farmGoldPerHour;
+        goldToday += farmGold;
+        hoursLeft = 0;
+        activities.push(`Фарм ${farmHours}ч (${Math.round(farmGold)}g)`);
+      }
+
+      totalGold += goldToday;
+
+      // Determine activity type for badge
+      let actType = 'level';
+      if (farmHours > 0 && levelingHours > 0) actType = 'mix';
+      else if (farmHours > 0 || dailyHours > 0 && levelingHours === 0) actType = 'farm';
+
+      if (goldToday >= CONFIG.target && targetDay === null) {
+        targetDay = day;
+      }
+
+      results.push({
+        day,
+        goldToday: Math.round(goldToday * 10) / 10,
+        totalGold: Math.round(totalGold * 10) / 10,
+        goldPerHour: Math.round((goldToday / CONFIG.hoursPerDay) * 10) / 10,
+        activities,
+        actType,
+        charLevels: chars.map(c => ({ name: c.name, level: Math.min(c.level, CONFIG.maxLevel) })),
+        isTarget: goldToday >= CONFIG.target && (day === targetDay),
+        maxedCount: chars.filter(c => c.level >= CONFIG.maxLevel).length,
+      });
+    }
+
+    return { results, targetDay, totalGold: Math.round(totalGold), finalDaily: results[results.length - 1].goldToday };
+  }
+
+  function renderTiles(data) {
+    const container = document.getElementById('tiles');
+    const { targetDay, totalGold, results, finalDaily } = data;
+    const maxedEnd = results[results.length - 1].maxedCount;
+    const avgDaily = Math.round(totalGold / CONFIG.days);
+
+    container.innerHTML = `
+      <div class="tile">
+        <div class="tile-label">Итого за 14 дней</div>
+        <div class="tile-value gold-color">${totalGold.toLocaleString()}g</div>
+        <div class="tile-note">~$${Math.round(totalGold * CONFIG.goldToUsd)} по рынку</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">100g/день достигнуто</div>
+        <div class="tile-value green-color">${targetDay ? 'День ' + targetDay : 'Нет'}</div>
+        <div class="tile-note">${targetDay ? 'через ' + targetDay + ' дн. от старта' : 'нужно больше времени'}</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Доход день 14</div>
+        <div class="tile-value accent-color">${Math.round(finalDaily)}g</div>
+        <div class="tile-note">${Math.round(finalDaily / CONFIG.hoursPerDay)}g/час</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Прокачано до 60</div>
+        <div class="tile-value">${maxedEnd} из 8</div>
+        <div class="tile-note">персонажей на максе</div>
+      </div>
+    `;
+  }
+
+  function renderTable(results) {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = results.map(r => {
+      const badgeClass = r.actType === 'farm' ? 'badge-farm' : r.actType === 'mix' ? 'badge-mix' : 'badge-level';
+      const badgeText = r.actType === 'farm' ? 'Фарм' : r.actType === 'mix' ? 'Микс' : 'Лвлинг';
+
+      const charPills = r.charLevels.slice(0, 4).map(c =>
+        `<span class="char-pill ${c.level >= CONFIG.maxLevel ? 'maxed' : ''}">${c.name.replace('Акк #', '#')} ${c.level}</span>`
+      ).join('');
+
+      return `<tr class="${r.isTarget ? 'target-row' : ''}">
+        <td><strong>${r.day}</strong></td>
+        <td><span class="badge ${badgeClass}">${badgeText}</span> ${r.activities.join(', ')}</td>
+        <td><div class="char-levels">${charPills}</div></td>
+        <td><strong>${Math.round(r.goldToday)}g</strong></td>
+        <td>${r.goldPerHour}g/ч</td>
+        <td><strong>${Math.round(r.totalGold).toLocaleString()}g</strong></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderResult(data) {
+    const box = document.getElementById('resultBox');
+    const { targetDay, totalGold, results } = data;
+    const finalDaily = results[results.length - 1].goldToday;
+
+    if (targetDay) {
+      box.innerHTML = `<div class="result">
+        <strong>Цель 100g/день достигнута на ${targetDay}-й день!</strong><br>
+        К 14-му дню доход: ${Math.round(finalDaily)}g/день (${Math.round(finalDaily / CONFIG.hoursPerDay)}g/час).
+        Суммарно заработано: ${totalGold.toLocaleString()}g.
+      </div>`;
+    } else {
+      box.innerHTML = `<div class="result" style="border-color:var(--orange);background:var(--orange-bg)">
+        <strong style="color:var(--orange)">100g/день пока не достигнуто за 14 дней.</strong><br>
+        К 14-му дню доход: ${Math.round(finalDaily)}g/день. Нужно больше времени на прокачку.
+      </div>`;
+    }
+  }
+
+  function renderROI(data) {
+    const section = document.getElementById('roiSection');
+    const goldEarned = data.totalGold;
+    const usdValue = Math.round(goldEarned * CONFIG.goldToUsd);
+    const profit = usdValue - CONFIG.expenses;
+    const roi = ((usdValue / CONFIG.expenses - 1) * 100).toFixed(0);
+
+    section.innerHTML = `<div class="roi-section">
+      <strong>ROI за 2 недели (оценка)</strong><br>
+      Расходы: <strong>$${CONFIG.expenses}</strong> (8 аккаунтов)<br>
+      Голда заработано: <strong>${goldEarned.toLocaleString()}g</strong><br>
+      Примерная стоимость: <strong>$${usdValue}</strong> (курс ${CONFIG.goldToUsd}$/g — зависит от игры и сервера)<br>
+      ${profit >= 0
+        ? `<span style="color:var(--green)">Прибыль: +$${profit} (${roi}% ROI)</span>`
+        : `<span style="color:var(--red)">Убыток: -$${Math.abs(profit)} (ещё ${Math.ceil(Math.abs(profit) / (data.results[data.results.length - 1].goldToday * CONFIG.goldToUsd))} дней до окупаемости)</span>`
+      }
+    </div>`;
+  }
+
+  function renderChart(results) {
+    const canvas = document.getElementById('chart');
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const W = rect.width - 40;
+    const H = 240;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const PAD = { top: 20, right: 50, bottom: 30, left: 60 };
+    const w = W - PAD.left - PAD.right;
+    const h = H - PAD.top - PAD.bottom;
+
+    const dailyGolds = results.map(r => r.goldToday);
+    const maxG = Math.max(...dailyGolds) * 1.15;
+
+    const styles = getComputedStyle(document.documentElement);
+    const fg2 = styles.getPropertyValue('--fg2').trim() || '#5a5a72';
+    const fg3 = styles.getPropertyValue('--fg3').trim() || '#9393a8';
+    const borderC = styles.getPropertyValue('--border').trim() || '#e2e4e9';
+    const accent = styles.getPropertyValue('--accent').trim() || '#6c5ce7';
+    const green = styles.getPropertyValue('--green').trim() || '#00b894';
+    const gold = styles.getPropertyValue('--gold').trim() || '#d4a017';
+    const bg2 = styles.getPropertyValue('--bg2').trim() || '#f8f9fa';
+
+    // Grid
+    ctx.strokeStyle = borderC;
+    ctx.lineWidth = 1;
+    const gridN = 4;
+    ctx.font = '500 11px Inter, system-ui';
+    ctx.fillStyle = fg3;
+    ctx.textAlign = 'right';
+    for (let i = 0; i <= gridN; i++) {
+      const y = PAD.top + (h / gridN) * i;
+      const val = Math.round(maxG - (maxG / gridN) * i);
+      ctx.beginPath();
+      ctx.moveTo(PAD.left, y);
+      ctx.lineTo(PAD.left + w, y);
+      ctx.stroke();
+      ctx.fillText(val + 'g', PAD.left - 8, y + 4);
+    }
+
+    // Target line
+    if (CONFIG.target <= maxG) {
+      const targetY = PAD.top + h - (CONFIG.target / maxG) * h;
+      ctx.strokeStyle = green;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(PAD.left, targetY);
+      ctx.lineTo(PAD.left + w, targetY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = green;
+      ctx.textAlign = 'left';
+      ctx.fillText('Цель 100g', PAD.left + w + 4, targetY + 4);
+    }
+
+    const barW = Math.min(w / results.length * 0.65, 40);
+    const gap = w / results.length;
+
+    // Bars
+    results.forEach((r, i) => {
+      const x = PAD.left + gap * i + (gap - barW) / 2;
+      const barH = (r.goldToday / maxG) * h;
+      const y = PAD.top + h - barH;
+
+      const isAboveTarget = r.goldToday >= CONFIG.target;
+      ctx.fillStyle = isAboveTarget ? green : accent;
+      ctx.beginPath();
+      const radius = 4;
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + barW - radius, y);
+      ctx.quadraticCurveTo(x + barW, y, x + barW, y + radius);
+      ctx.lineTo(x + barW, PAD.top + h);
+      ctx.lineTo(x, PAD.top + h);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.fill();
+
+      // Value label
+      ctx.fillStyle = fg2;
+      ctx.font = '700 10px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(Math.round(r.goldToday), x + barW / 2, y - 6);
+
+      // Day label
+      ctx.fillStyle = fg3;
+      ctx.font = '500 11px Inter, system-ui';
+      ctx.fillText(r.day, x + barW / 2, PAD.top + h + 18);
+    });
+  }
+
+  // Run
+  const data = simulate();
+  renderTiles(data);
+  renderTable(data.results);
+  renderResult(data);
+  renderChart(data.results);
+  renderROI(data);
+
+  window.addEventListener('resize', () => renderChart(data.results));
+</script>
